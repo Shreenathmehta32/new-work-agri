@@ -1,0 +1,105 @@
+name: Android APK (debug)
+
+# Builds the Krishi Mitra Android shell (Capacitor) that loads the deployed
+# Next.js site. No API keys are needed or used here — they stay on the server.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "capacitor.config.ts"
+      - "mobile-web/**"
+      - ".github/workflows/android-apk.yml"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "Deployed site URL (https://...). Leave empty to use repo variable CAPACITOR_SERVER_URL"
+        required: false
+        type: string
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve and validate server URL
+        env:
+          INPUT_URL: ${{ inputs.server_url }}
+          VAR_URL: ${{ vars.CAPACITOR_SERVER_URL }}
+        run: |
+          URL="${INPUT_URL:-${VAR_URL:-https://new-work-agri.vercel.app}}"
+          if [ -z "$URL" ] || echo "$URL" | grep -qi "REPLACE-WITH-DEPLOYED-URL"; then
+            echo "::error::No deployed URL set. Run this workflow with the server_url input, or set repo variable CAPACITOR_SERVER_URL (Settings > Secrets and variables > Actions > Variables)."
+            exit 1
+          fi
+          case "$URL" in
+            https://*) ;;
+            *) echo "::error::Server URL must start with https:// (got: $URL)"; exit 1 ;;
+          esac
+          echo "CAPACITOR_SERVER_URL=$URL" >> "$GITHUB_ENV"
+          echo "Building APK for: $URL"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK platform 37
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" "platform-tools" || \
+            echo "sdkmanager install reported an issue; Gradle may still fetch components itself."
+
+      - name: Install dependencies
+        # --legacy-peer-deps: known next-themes@0.3 vs React 19 peer conflict
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Generate Android project if it is not committed
+        # android/ contains binaries (gradle-wrapper.jar, icon PNGs). If only
+        # the text files were pushed, regenerate it here and re-apply the
+        # location/camera/mic permissions so the APK is the same either way.
+        run: |
+          if [ ! -f android/gradlew ]; then
+            echo "android/ not in repo - generating with Capacitor"
+            npx cap add android
+            python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          if "ACCESS_FINE_LOCATION" not in s:
+              perms = """    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.hardware.microphone" android:required="false" />
+              <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+          </manifest>"""
+              s = s.replace("</manifest>", perms)
+              p.write_text(s)
+              print("Permissions added to generated manifest")
+          PY
+          fi
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: krishi-mitra-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
