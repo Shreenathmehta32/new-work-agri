@@ -55,6 +55,7 @@ export async function getLiveMandiPrices(params?: {
 
   try {
     let res = await fetch(buildUrl(requestedState), {
+      headers: { Accept: 'application/json', 'User-Agent': 'KrishiMitra/1.0 (+https://new-work-agri.vercel.app)' },
       next: { revalidate: CACHE_SECONDS },
       signal: AbortSignal.timeout(10000),
     });
@@ -64,7 +65,8 @@ export async function getLiveMandiPrices(params?: {
     // If a state has no mandi arrivals today, fall back to All India live feed
     if ((!json?.records || json.records.length === 0) && requestedState !== 'All India') {
       res = await fetch(buildUrl('All India'), {
-        next: { revalidate: CACHE_SECONDS },
+        headers: { Accept: 'application/json', 'User-Agent': 'KrishiMitra/1.0 (+https://new-work-agri.vercel.app)' },
+      next: { revalidate: CACHE_SECONDS },
         signal: AbortSignal.timeout(10000),
       });
       json = res.ok ? await res.json() : null;

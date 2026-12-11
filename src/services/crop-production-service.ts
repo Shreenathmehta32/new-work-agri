@@ -105,6 +105,7 @@ export async function getCropProductionData(state: string): Promise<CropProducti
         url.searchParams.set('limit', '1000');
 
         const res = await fetch(url.toString(), {
+          headers: { Accept: 'application/json', 'User-Agent': 'KrishiMitra/1.0 (+https://new-work-agri.vercel.app)' },
           next: { revalidate: CACHE_SECONDS },
           signal: AbortSignal.timeout(10000),
         });

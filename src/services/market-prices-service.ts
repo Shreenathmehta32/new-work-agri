@@ -40,13 +40,16 @@ export async function getMarketPrices(state?: string): Promise<MarketPricesResul
   let response: Response;
   try {
     response = await fetch(`https://api.data.gov.in/resource/${RESOURCE_ID}?${params}`, {
+      headers: { Accept: 'application/json', 'User-Agent': 'KrishiMitra/1.0 (+https://new-work-agri.vercel.app)' },
       next: { revalidate: CACHE_SECONDS },
       signal: AbortSignal.timeout(15000),
     });
-  } catch {
+  } catch (err) {
+    console.error('data.gov.in mandi fetch failed:', err instanceof Error ? err.message : err);
     return { ok: false, reason: 'api-error' };
   }
   if (!response.ok) {
+    console.error('data.gov.in mandi fetch HTTP', response.status);
     return { ok: false, reason: 'api-error' };
   }
 
