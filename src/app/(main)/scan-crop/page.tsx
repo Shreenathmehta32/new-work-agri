@@ -24,6 +24,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { compressImageToDataUrl } from "@/lib/compress-image";
 
 
 export default function ScanCropPage() {
@@ -35,7 +36,7 @@ export default function ScanCropPage() {
   const { toast } = useToast();
   const { language, t } = useLanguage();
 
-  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       if (file.size > 4 * 1024 * 1024) { // 4MB limit
@@ -47,14 +48,20 @@ export default function ScanCropPage() {
           return;
       }
       
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const dataUri = reader.result as string;
+      setAnalysisResult(null); // Clear previous results
+      try {
+        // Shrink on the phone first: a full-size base64 photo exceeds
+        // server-action body limits even when the file itself is under 4MB.
+        const dataUri = await compressImageToDataUrl(file);
         setImagePreview(dataUri);
         setImageData(dataUri);
-      };
-      reader.readAsDataURL(file);
-      setAnalysisResult(null); // Clear previous results
+      } catch {
+        toast({
+          variant: "destructive",
+          title: t({ en: "Image too large", hi: "छवि बहुत बड़ी है" }),
+          description: t({ en: "This photo could not be prepared for upload. Please try a smaller photo.", hi: "यह फ़ोटो अपलोड के लिए तैयार नहीं हो पाई। कृपया छोटी फ़ोटो आज़माएँ।" }),
+        });
+      }
     }
   };
 

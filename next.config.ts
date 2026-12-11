@@ -2,7 +2,13 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   distDir: process.env.APP_BUILD_DIR || '.next',
-  /* config options here */
+  experimental: {
+    serverActions: {
+      // Crop photos are compressed client-side first; this is headroom
+      // above Next's 1MB default so normal phone photos never fail here.
+      bodySizeLimit: '4mb',
+    },
+  },
   typescript: {
     ignoreBuildErrors: true,
   },
