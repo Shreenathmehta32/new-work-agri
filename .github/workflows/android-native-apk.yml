@@ -51,9 +51,11 @@ jobs:
       - name: Install Android SDK packages
         working-directory: .
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "platform-tools"
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" \
+            "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "platform-tools" || \
+            echo "sdkmanager install reported an issue; Gradle will fetch missing SDK/NDK components."
 
       - name: Install JS dependencies
         run: npm ci
