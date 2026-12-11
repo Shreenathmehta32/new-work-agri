@@ -1,0 +1,109 @@
+name: Android Native APK (Krishi Mitra)
+
+# Builds the REAL native Expo / React Native app in mobile/ (no WebView).
+# Separate from android-apk.yml, which built the old Capacitor shell.
+# Same package id (in.krishimitra.app), so this APK replaces the shell
+# on the phone. Uninstall the old app first if Android complains about
+# signatures.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-native-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build-native-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      # Expo SDK 58 / React Native 0.88: JDK 17 (Expo docs), Gradle 9.4.1
+      # and AGP 9.2.1 come from the generated project itself.
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python (for icon generation)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # compileSdk 37 / build-tools 37.0.0 / NDK 27.1.12297006 are pinned by
+      # react-native 0.88 (gradle/libs.versions.toml). Runner images may not
+      # ship API 37 yet, so install explicitly. AGP fetches CMake itself.
+      - name: Install Android SDK packages
+        working-directory: .
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "platform-tools"
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      # PNGs are not committed (text-only snapshot push); generate them here.
+      - name: Generate icon and splash PNGs
+        run: |
+          pip install Pillow
+          python3 scripts/generate-icons.py
+          ls -l assets
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # android/ is generated, not committed. app.json is the source of
+      # truth (camera/location permissions and plugins are applied here).
+      - name: Expo prebuild (Android)
+        env:
+          CI: "1"
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-native-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: gradle-native-
+
+      # RELEASE, not debug, on purpose: a React Native debug APK has no JS
+      # bundle inside and only runs with a Metro dev server. The Expo
+      # template signs release with the debug keystore, so this installs
+      # directly on any phone. R8 minify is switched off to remove one
+      # hackathon-day failure mode (slightly bigger APK, same app).
+      - name: Build APK (assembleRelease, debug-signed)
+        working-directory: mobile/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -Pandroid.enableMinifyInReleaseBuilds=false \
+            -Pandroid.enableShrinkResourcesInReleaseBuilds=false
+
+      - name: Show APK
+        working-directory: .
+        run: ls -lh mobile/android/app/build/outputs/apk/release/
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: krishi-mitra-native-apk
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
