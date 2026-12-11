@@ -46,6 +46,7 @@ export interface GovernmentScheme {
     states: string[];
   };
   link: string;
+  sourceUrl?: string;
 }
 
 export type WeatherServiceInput = {

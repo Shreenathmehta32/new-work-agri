@@ -37,6 +37,10 @@ const en = {
   addNote: 'Add note', noNotes: 'No notes yet. Write your first farm note above.', delete: 'Delete',
   staticNote: 'Information list (check the official website for latest rules).',
   officialSite: 'Official website', eligibility: 'For',
+  selectRegion: 'Select your state / UT', searchRegion: 'Search state or UT…',
+  schemesFor: 'Schemes for', nationalProgrammes: 'National programmes — same list for every state and UT.',
+  schemeDisclaimer: 'Selecting a state does not make you eligible. Rules, application windows and local implementation can change — confirm current details on the official website or at your local agriculture office before applying.',
+  viewSource: 'View source (PIB)', allRegions: 'All 36 states & UTs', noRegions: 'No state or UT matches that search.',
   tapToOpen: 'Tap a question to see the answer.',
 };
 export type Strings = typeof en;
@@ -75,6 +79,10 @@ const hi: Strings = {
   addNote: 'नोट जोड़ें', noNotes: 'अभी कोई नोट नहीं। ऊपर पहला नोट लिखें।', delete: 'हटाएँ',
   staticNote: 'जानकारी सूची (नवीनतम नियमों के लिए आधिकारिक वेबसाइट देखें)।',
   officialSite: 'आधिकारिक वेबसाइट', eligibility: 'किसके लिए',
+  selectRegion: 'अपना राज्य / केंद्र शासित प्रदेश चुनें', searchRegion: 'राज्य या केंद्र शासित प्रदेश खोजें…',
+  schemesFor: 'योजनाएँ —', nationalProgrammes: 'राष्ट्रीय योजनाएँ — हर राज्य और केंद्र शासित प्रदेश के लिए वही सूची।',
+  schemeDisclaimer: 'राज्य चुनने से आप पात्र नहीं हो जाते। नियम, आवेदन की अवधि और स्थानीय व्यवस्था बदल सकती है — आवेदन से पहले आधिकारिक वेबसाइट या अपने स्थानीय कृषि कार्यालय से वर्तमान जानकारी ज़रूर जाँचें।',
+  viewSource: 'स्रोत देखें (PIB)', allRegions: 'सभी 36 राज्य और केंद्र शासित प्रदेश', noRegions: 'इस खोज से कोई राज्य या केंद्र शासित प्रदेश नहीं मिला।',
   tapToOpen: 'जवाब देखने के लिए सवाल पर दबाएँ।',
 };
 
