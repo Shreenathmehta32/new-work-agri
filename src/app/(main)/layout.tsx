@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sidebar"
 import { Sprout } from "lucide-react"
 import { WelcomeDialog } from "@/components/welcome-dialog";
+import { LocationProvider } from "@/contexts/location-context";
 
 export default function MainLayout({
   children,
@@ -27,7 +28,8 @@ export default function MainLayout({
 
 
   return (
-    <SidebarProvider defaultOpen={true}>
+    <LocationProvider>
+      <SidebarProvider defaultOpen={true}>
       <Sidebar collapsible="icon" variant="sidebar">
         <SidebarHeader>
            <div className="flex items-center gap-3 p-2">
@@ -53,5 +55,6 @@ export default function MainLayout({
           {isClient && <WelcomeDialog />}
       </SidebarInset>
     </SidebarProvider>
+    </LocationProvider>
   )
 }
